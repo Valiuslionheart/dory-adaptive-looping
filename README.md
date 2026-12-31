@@ -31,12 +31,14 @@ The runner uses only the Python standard library. It defaults to temperature
 1.0 and top-p 0.95, matching NVIDIA's model-card recommendation. Pass
 --api-key or set OPENAI_API_KEY for a protected server.
 
+See [Dory2.0 vLLM setup notes](docs/vllm-setup.md) for the currently documented
+Dory-enabled vLLM branch and server launch requirements.
+
 ### Important runtime note
 
-Dory2.0 per-request loop selection is documented for the Dory2-enabled vLLM
-branch. The upstream vLLM support was still under review when this README was
-written; follow the current NVIDIA model card for the supported install and
-server command.
+Dory2.0 support is not yet part of a standard vLLM release according to the
+model card. Use the Dory2-enabled branch documented there, and verify the
+supported install instructions before upgrading it.
 
 The documented llama.cpp interface sets dory2.num_loops at server startup,
 so it cannot use this request-level controller without restarting the server
@@ -52,8 +54,8 @@ python run_loops.py --backend vllm --loops 1 2 4
 python run_loops.py --backend llamacpp --loops 2
 ~~~
 
-Use identical sampling settings for fair comparisons. Both runners default to
-temperature 1.0 and top-p 0.95.
+Use identical sampling parameters for fair comparisons. Both runners default
+to temperature 1.0 and top-p 0.95.
 
 ## Tests
 
