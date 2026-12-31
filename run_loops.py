@@ -3,13 +3,15 @@
 import argparse, csv, json, os, time, urllib.request
 
 FIELDS = ["id", "backend", "loops", "expected", "got", "correct", "latency_s",
-          "prompt_tokens", "output_tokens", "finish_reason", "response"]
+          "prompt_tokens", "output_tokens", "finish_reason", "temperature",
+          "top_p", "response"]
 
 def ask(args, question, loops):
-    body = {"model": args.model, "temperature": 0, "max_tokens": args.max_tokens,
+    body = {"model": args.model, "temperature": args.temperature,
+            "top_p": args.top_p, "max_tokens": args.max_tokens,
             "messages": [{"role": "user", "content": question +
                           "\nEnd with a line: Answer: <value>"}]}
-    if args.backend == "vllm":  # per-request loop count
+    if args.backend == "vllm":  # documented per-request loop count
         body["vllm_xargs"] = {"num_loops": loops}
     req = urllib.request.Request(args.url + "/v1/chat/completions",
                                  json.dumps(body).encode(),
@@ -36,9 +38,13 @@ def main():
     p.add_argument("--questions", default="questions.jsonl")
     p.add_argument("--out", default="results/baseline.csv")
     p.add_argument("--max-tokens", type=int, default=4096)
+    p.add_argument("--temperature", type=float, default=1.0)
+    p.add_argument("--top-p", type=float, default=0.95)
     args = p.parse_args()
     if args.backend == "llamacpp" and len(args.loops) != 1:
         p.error("llama.cpp fixes the loop count at server start: pass one value")
+    if any(k not in (1, 2, 3, 4) for k in args.loops):
+        p.error("Dory2.0 supports loop counts 1, 2, 3, or 4")
 
     with open(args.questions, encoding="utf-8") as f:
         questions = [json.loads(l) for l in f if l.strip()]
@@ -61,6 +67,7 @@ def main():
                             "prompt_tokens": usage.get("prompt_tokens"),
                             "output_tokens": usage.get("completion_tokens"),
                             "finish_reason": choice.get("finish_reason"),
+                            "temperature": args.temperature, "top_p": args.top_p,
                             "response": text})
                 f.flush()
                 print(f"{q['id']} loops={k} got={got!r} {secs:.1f}s")
